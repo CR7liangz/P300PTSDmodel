@@ -1,0 +1,72 @@
+digraph G {
+	rankdir=LR;
+	fontname="Arial";
+	node [shape=box, style="rounded,filled", fontname="Arial", fontsize=12, color="#424242"];
+	edge [color="#616161"];
+
+	Input [label="Raw EEG (C×T)", fillcolor="#BBDEFB"];
+	Pre [label="Preprocess\nBand-pass / Notch / Z-score", fillcolor="#E3F2FD"];
+	Spatial [label="Learnable Spatial Projection\nDepthwise(1×1) across channels\n+ Softmax attention", fillcolor="#E8EAF6"];
+
+	subgraph cluster_cnn {
+		label="Multi-Branch Temporal CNN";
+		color="#9FA8DA";
+		style="rounded";
+		fontname="Arial";
+
+		B1 [label="Conv1d k=7 d=1\nBN+SiLU\nMaxPool", fillcolor="#EDE7F6"];
+		B2 [label="Conv1d k=15 d=2\nBN+SiLU\nMaxPool", fillcolor="#EDE7F6"];
+		B3 [label="Conv1d k=31 d=4\nBN+SiLU\nMaxPool", fillcolor="#EDE7F6"];
+	}
+
+	subgraph cluster_tcn {
+		label="TCN Residual Stack";
+		color="#80CBC4";
+		style="rounded";
+		T1 [label="Dilated Conv1d\nk=3 d=2\n+ GLU + Dropout", fillcolor="#E0F2F1"];
+		T2 [label="Dilated Conv1d\nk=3 d=4\n+ GLU + Dropout", fillcolor="#E0F2F1"];
+	}
+
+	subgraph cluster_tf {
+		label="Time–Frequency Branch";
+		color="#A5D6A7";
+		style="rounded";
+		TF1 [label="STFT", fillcolor="#F1F8E9"];
+		TF2 [label="2D CNN\n(3×3 conv ×2)\nGAP", fillcolor="#F1F8E9"];
+	}
+
+	Fuse [label="Fusion\nConcat → CBAM\n(Channel+Temporal attention)", fillcolor="#FFF3E0"];
+
+	subgraph cluster_tr {
+		label="Transformer Encoder ×4";
+		color="#F48FB1";
+		style="rounded";
+		TR [label="Relative PE\nMHSA (8 heads)\nGated FFN\nResidual + LayerNorm", fillcolor="#FCE4EC"];
+	}
+
+	Pool [label="Sequence Pooling\n[CLS] + Attn Pool", fillcolor="#DCEDC8"];
+	MLP [label="MLP Head\nDropout → Linear → GELU → Linear", fillcolor="#E1BEE7"];
+	Out [label="Output\nPTSD / HC", fillcolor="#FFCDD2"];
+
+	// Flow
+	Input -> Pre -> Spatial;
+	Spatial -> B1;
+	Spatial -> B2;
+	Spatial -> B3;
+	B1 -> T1;
+	B2 -> T1;
+	B3 -> T1;
+	T1 -> T2;
+	Spatial -> TF1 -> TF2;
+	T2 -> Fuse;
+	TF2 -> Fuse;
+	Fuse -> TR -> Pool -> MLP -> Out;
+
+	// Side notes
+	SAN [label="Subject-Adaptive Normalization\n(inside CNN/TCN)", shape=note, style="dashed,filled", fillcolor="#FFFDE7"];
+	Reg [label="Regularization:\nChannelDropout • SpecAug-T • Mixup", shape=note, style="dashed,filled", fillcolor="#FFFDE7"];
+
+	SAN -> B1 [style=dashed];
+	SAN -> T1 [style=dashed];
+	Reg -> Fuse [style=dashed];
+}

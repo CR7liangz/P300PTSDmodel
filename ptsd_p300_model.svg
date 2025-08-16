@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="520" viewBox="0 0 1800 520">
+	<style>
+		text { font-family: Arial, Helvetica, sans-serif; font-size: 14px; fill: #263238; }
+		.label { font-weight: bold; }
+		.box { stroke: #424242; stroke-width: 1.2; rx: 10; ry: 10; }
+		.cluster { stroke: #616161; stroke-width: 1.2; rx: 14; ry: 14; fill: none; }
+		.note { stroke: #9E9E9E; stroke-dasharray: 4 3; rx: 8; ry: 8; fill: #FFFDE7; }
+		.arrow { stroke: #616161; stroke-width: 1.8; fill: none; marker-end: url(#arrowHead); }
+	</style>
+	<defs>
+		<marker id="arrowHead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+			<polygon points="0 0, 10 3.5, 0 7" fill="#616161" />
+		</marker>
+	</defs>
+
+	<!-- Nodes -->
+	<rect class="box" x="20" y="220" width="150" height="70" fill="#BBDEFB" />
+	<text x="95" y="245" text-anchor="middle" class="label">Raw EEG</text>
+	<text x="95" y="266" text-anchor="middle">(C×T)</text>
+
+	<rect class="box" x="190" y="210" width="220" height="90" fill="#E3F2FD" />
+	<text x="300" y="235" text-anchor="middle" class="label">Preprocess</text>
+	<text x="300" y="255" text-anchor="middle">Band-pass • Notch • Z-score</text>
+
+	<rect class="box" x="430" y="210" width="270" height="90" fill="#E8EAF6" />
+	<text x="565" y="235" text-anchor="middle" class="label">Learnable Spatial Projection</text>
+	<text x="565" y="255" text-anchor="middle">Depthwise (1×1) across channels + Softmax attn</text>
+
+	<!-- CNN Cluster -->
+	<g>
+		<rect class="cluster" x="730" y="30" width="280" height="300" />
+		<text x="870" y="55" text-anchor="middle" class="label">Multi-Branch Temporal CNN</text>
+
+		<rect class="box" x="750" y="80" width="240" height="60" fill="#EDE7F6" />
+		<text x="870" y="105" text-anchor="middle">Conv1d k=7 d=1 • BN+SiLU • MaxPool</text>
+
+		<rect class="box" x="750" y="150" width="240" height="60" fill="#EDE7F6" />
+		<text x="870" y="175" text-anchor="middle">Conv1d k=15 d=2 • BN+SiLU • MaxPool</text>
+
+		<rect class="box" x="750" y="220" width="240" height="60" fill="#EDE7F6" />
+		<text x="870" y="245" text-anchor="middle">Conv1d k=31 d=4 • BN+SiLU • MaxPool</text>
+	</g>
+
+	<!-- TCN Cluster -->
+	<g>
+		<rect class="cluster" x="1040" y="80" width="280" height="200" />
+		<text x="1180" y="105" text-anchor="middle" class="label">TCN Residual Stack</text>
+
+		<rect class="box" x="1060" y="125" width="240" height="60" fill="#E0F2F1" />
+		<text x="1180" y="150" text-anchor="middle">Dilated Conv1d k=3 d=2 • GLU • Dropout</text>
+
+		<rect class="box" x="1060" y="195" width="240" height="60" fill="#E0F2F1" />
+		<text x="1180" y="220" text-anchor="middle">Dilated Conv1d k=3 d=4 • GLU • Dropout</text>
+	</g>
+
+	<!-- Time–Frequency Branch -->
+	<g>
+		<rect class="cluster" x="730" y="350" width="280" height="140" />
+		<text x="870" y="375" text-anchor="middle" class="label">Time–Frequency Branch</text>
+
+		<rect class="box" x="750" y="395" width="100" height="60" fill="#F1F8E9" />
+		<text x="800" y="430" text-anchor="middle">STFT</text>
+
+		<rect class="box" x="865" y="395" width="125" height="60" fill="#F1F8E9" />
+		<text x="928" y="420" text-anchor="middle">2D CNN</text>
+		<text x="928" y="440" text-anchor="middle">(3×3×2) • GAP</text>
+	</g>
+
+	<!-- Fusion -->
+	<rect class="box" x="1340" y="190" width="220" height="90" fill="#FFF3E0" />
+	<text x="1450" y="215" text-anchor="middle" class="label">Fusion</text>
+	<text x="1450" y="235" text-anchor="middle">Concat → CBAM</text>
+	<text x="1450" y="255" text-anchor="middle">(Channel + Temporal attention)</text>
+
+	<!-- Transformer Cluster -->
+	<g>
+		<rect class="cluster" x="1590" y="30" width="180" height="300" />
+		<text x="1680" y="55" text-anchor="middle" class="label">Transformer Encoder ×4</text>
+
+		<rect class="box" x="1605" y="80" width="150" height="220" fill="#FCE4EC" />
+		<text x="1680" y="120" text-anchor="middle">Relative PE</text>
+		<text x="1680" y="145" text-anchor="middle">MHSA (8 heads)</text>
+		<text x="1680" y="170" text-anchor="middle">Gated FFN</text>
+		<text x="1680" y="195" text-anchor="middle">Residual + LayerNorm</text>
+	</g>
+
+	<!-- Pool, MLP, Output -->
+	<rect class="box" x="1590" y="360" width="180" height="60" fill="#DCEDC8" />
+	<text x="1680" y="395" text-anchor="middle">Sequence Pooling: [CLS] + Attn Pool</text>
+
+	<rect class="box" x="1590" y="435" width="180" height="60" fill="#E1BEE7" />
+	<text x="1680" y="470" text-anchor="middle">MLP: Dropout → Linear → GELU → Linear</text>
+
+	<rect class="box" x="1590" y="510" width="180" height="0" fill="#FFCDD2" />
+	<!-- output text outside canvas height; keep concise on existing -->
+
+	<rect class="box" x="1590" y="510" width="180" height="0" fill="#FFCDD2" />
+	<text x="1680" y="505" text-anchor="middle">Output: PTSD / HC</text>
+
+	<!-- Notes -->
+	<rect class="note" x="430" y="120" width="270" height="60" />
+	<text x="565" y="145" text-anchor="middle">Subject-Adaptive Normalization (inside CNN/TCN)</text>
+
+	<rect class="note" x="1340" y="120" width="220" height="60" />
+	<text x="1450" y="145" text-anchor="middle">Regularization: ChannelDropout • SpecAug-T • Mixup</text>
+
+	<!-- Arrows: main path -->
+	<path class="arrow" d="M170 255 L190 255" />
+	<path class="arrow" d="M410 255 L430 255" />
+	<path class="arrow" d="M700 255 L730 160" />
+	<path class="arrow" d="M700 255 L730 230" />
+	<path class="arrow" d="M700 255 L730 300" />
+
+	<!-- From CNN branches to TCN -->
+	<path class="arrow" d="M990 110 L1040 155" />
+	<path class="arrow" d="M990 180 L1040 175" />
+	<path class="arrow" d="M990 250 L1040 195" />
+
+	<!-- TCN to Fusion -->
+	<path class="arrow" d="M1300 225 L1340 235" />
+
+	<!-- Time–Frequency branch arrows -->
+	<path class="arrow" d="M700 255 L750 425" />
+	<path class="arrow" d="M850 425 L865 425" />
+	<path class="arrow" d="M990 425 C 1100 425, 1250 280, 1340 250" />
+
+	<!-- Fusion to Transformer -->
+	<path class="arrow" d="M1560 235 L1590 235" />
+
+	<!-- Transformer to Pool/Head/Out -->
+	<path class="arrow" d="M1680 330 L1680 360" />
+	<path class="arrow" d="M1680 420 L1680 435" />
+	<path class="arrow" d="M1680 495 L1680 505" />
+
+	<!-- Left-side arrows (Input→Pre→Spatial) -->
+	<path class="arrow" d="M170 255 L190 255" />
+	<path class="arrow" d="M410 255 L430 255" />
+
+	<!-- Titles -->
+	<text x="900" y="20" text-anchor="middle" class="label" style="font-size:18px">Improved EEG P300 PTSD Classifier: CNN + TCN + Transformer (Dual-Branch)</text>
+</svg>
